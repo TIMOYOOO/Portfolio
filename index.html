@@ -300,7 +300,7 @@ details.code pre { color: #D7D4CC; }
       <div><span class="mono">Expérience</span><span class="v">Jeu &amp; modding depuis 2018</span></div>
       <div><span class="mono">Moteurs</span><span class="v">Unreal · Source 1 &amp; 2 · Unity</span></div>
       <div><span class="mono">Langages</span><span class="v">Lua · C#</span></div>
-      <div><span class="mono">Projets</span><span class="v">3 en cours · 1 en pause · 2 outils · 2 Garry's Mod · 5 jams</span></div>
+      <div><span class="mono">Projets</span><span class="v">5 en cours · 1 en pause · 2 outils · 2 Garry's Mod · 5 jams</span></div>
       <div><span class="mono">Formation</span><span class="v">Master conception ludique · 2026</span></div>
       <div><span class="mono">Statut</span><span class="v" style="color:var(--mute)">● Indisponible</span></div>
     </aside>
@@ -548,6 +548,107 @@ public class ReachLocationObjective : QuestObjective
           </details>
           <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
           <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C#</dd><dt>Focus</dt><dd>Systèmes pilotés par données</dd><dt>Format</dt><dd>Projet d'équipe</dd></dl>
+        </div>
+      </div></article>
+<article class="card frame notch" data-tags="dev gd"><div class="in">
+        <div class="viz clip"><video id="vid-lineages" src="media/lineages.mp4" poster="media/lineages.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : le héros sous un grand chêne au clair de lune, le contact avec un monstre, puis un combat sur une grille de cases dans la forêt jusqu'à la victoire"></video><div class="hud"><span>REC ● S&amp;BOX · SOURCE 2</span><span>COMBAT TACTIQUE</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">S2-02</span> / s&amp;box</span><span class="stamp">En cours</span></div>
+          <h3 class="scr">Lineages</h3>
+          <p>RPG au tour par tour en <b>2.5D peinte</b>, que je mène seul. On explore une clairière de nuit ; toucher un monstre ferme un iris d'encre et ouvre un <b>combat tactique sur grille</b> : points d'action et de mouvement, portée, ligne de vue, obstacles qui occupent plusieurs cases.</p>
+          <p>Les règles du combat sont un <b>modèle pur</b>, sans moteur : chaque commande est validée puis appliquée et rend une liste d'événements que la scène joue ensuite. Le modèle se teste hors de l'éditeur, et l'IA des monstres passe par les mêmes commandes que le joueur.</p>
+          <div class="fx-list" aria-label="Fonctionnalités">
+            <span><b>Combat sur grille</b>PA / PM, zones de sorts, ligne de vue</span>
+            <span><b>Character creator</b>« premier de la lignée »</span>
+            <span><b>Feuillage procédural</b>espèces, écorces, LOD en mètres</span>
+            <span><b>Nuit peinte</b>rayons de lune, bioluminescence</span>
+            <span><b>Transitions</b>iris d'encre, musique qui suit la scène</span>
+            <span><b>Menu vivant</b>caméra devant le chêne, lucioles</span>
+          </div>
+          <details class="code" id="code-lineages">
+            <summary>Voir le code</summary>
+            <pre><code data-cs>// Une commande est d'abord validée : le refus dit pourquoi, l'interface l'affiche tel quel
+public static Refusal Validate( BattleState s, Command c )
+{
+    if ( s.Outcome != BattleOutcome.None ) return Refusal.BattleOver;
+    if ( c.Actor != s.Turn.Current ) return Refusal.NotYourTurn;
+    var f = s.Fighters[c.Actor];
+
+    switch ( c )
+    {
+        case Command.Move m:
+            if ( !s.Grid.IsWalkable( m.To ) || s.FighterAt( m.To ) is not null ) return Refusal.InvalidCell;
+            if ( Reach( s, f ).Contains( m.To ) ) return Refusal.None;
+            // Hors des PM : trop loin, ou fermée par un mur
+            return s.Grid.Flood( f.Cell, s.Grid.Width * s.Grid.Height, p =&gt; s.FighterAt( p ) is not null ).Contains( m.To )
+                ? Refusal.NotEnoughMp : Refusal.NoPath;
+
+        case Command.Cast k:
+            if ( k.Skill &lt; 0 || k.Skill &gt;= f.Skills.Count ) return Refusal.UnknownSkill;
+            if ( f.Skills[k.Skill].ApCost &gt; f.Ap ) return Refusal.NotEnoughAp;
+            return CanTarget( s, f, f.Skills[k.Skill], k.Target );
+    }
+    return Refusal.None;
+}
+
+// Puis appliquée : l'état change et la scène reçoit des événements à jouer
+case Command.Cast k:
+    var skill = f.Skills[k.Skill];
+    f.Ap -= skill.ApCost;
+    var area = Zone.Cells( s.Grid, skill.Zone, skill.ZoneSize, f.Cell, k.Target );
+    events.Add( new CombatEvent.SkillCast( f.Id, k.Skill, k.Target, area, f.Ap ) );
+    var ctx = new EffectContext { State = s, Caster = f, Skill = skill, Target = k.Target, Area = area, Events = events };
+    foreach ( var effect in skill.Effects ) effect.Apply( ctx );
+    if ( !CheckEnd( s, events ) &amp;&amp; !f.Alive ) NextTurn( s, events );
+    break;</code></pre>
+          </details>
+          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
+          <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C# · Razor</dd><dt>Focus</dt><dd>Combat tactique · rendu peint</dd><dt>Format</dt><dd>Projet solo</dd><dt>Statut</dt><dd>En cours</dd></dl>
+        </div>
+      </div></article>
+<article class="card frame notch" data-tags="dev gd"><div class="in">
+        <div class="viz clip"><video id="vid-comptoirs" src="media/comptoirs.mp4" poster="media/comptoirs.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : la place du marché d'une ville médiévale avec ses étals et ses habitants, puis la caméra recule jusqu'à la vue carte de la ville fortifiée, de sa rivière et du brouillard alentour"></video><div class="hud"><span>REC ● S&amp;BOX · SOURCE 2</span><span>RÉGION GÉNÉRÉE</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">S2-03</span> / s&amp;box</span><span class="stamp">En cours</span></div>
+          <h3 class="scr">Comptoirs</h3>
+          <p>Jeu de commerce médiéval en vue de dessus, que je mène seul. On tient une boutique dans une ville, on ouvre des <b>routes d'import et d'export</b> que des charretiers parcourent, on envoie un émissaire lever le brouillard sur les villages voisins, et le <b>marché fixe ses prix</b> selon ce qui abonde ou manque autour de lui.</p>
+          <p>La région entière <b>sort d'un générateur en code</b> : un fichier de données décrit relief, rivières, lieux et routes, et la scène se reconstruit en une trentaine de secondes. Des scripts de contrôle vérifient ensuite que les 31 lieux sont reliés et que la boucle de commerce tient.</p>
+          <div class="fx-list" aria-label="Fonctionnalités">
+            <span><b>Région générée</b>relief, rivières, villes, routes</span>
+            <span><b>Routes commerciales</b>charretiers, chargements, trajets</span>
+            <span><b>Marché vivant</b>prix liés à l'abondance proche</span>
+            <span><b>Brouillard de guerre</b>volumétrique, levé par l'émissaire</span>
+            <span><b>Monde qui évolue</b>chemins qui s'usent, villages qui grandissent</span>
+            <span><b>Vue carte</b>au dézoom maximal, sans changer d'écran</span>
+          </div>
+          <details class="code" id="code-comptoirs">
+            <summary>Voir le code</summary>
+            <pre><code data-cs>// Prix d'une marchandise au marché : ((besoin + amorti) / (offre + surplus + amorti)) ^ 0,5, borné entre 0,6 et 1,6.
+// Offre = stocks des producteurs dans un rayon de 600 m, besoin = quatre jours de demande des consommateurs,
+// chacun pondéré par sa distance ; surplus = caisses que le joueur vient de vendre, qui s'estompent de 5 % par heure.
+public void RecomputeMarket()
+{
+    var market = Market;
+    if ( market == null ) return;
+    foreach ( var good in Goods )
+    {
+        float supply = 0, need = 0;
+        foreach ( var p in Partners )
+        {
+            if ( p == market || !IsOpen( p ) ) continue;
+            var weight = 1f - Math.Clamp( PlaceDistance( market.PlaceId, p.PlaceId ) / MarketRadius, 0f, 1f );
+            if ( weight &lt;= 0f ) continue;
+            if ( Offer( p, good ) is { } offer ) supply += weight * StockOf( p, good );
+            if ( Want( p, good ) is { } want ) need += weight * Target( want );
+        }
+        // L'amorti évite qu'une région pauvre fasse s'envoler les prix
+        var ratio = (need + MarketDamping) / MathF.Max( supply + _glut.GetValueOrDefault( good ) + MarketDamping, 1f );
+        _factor[good] = Math.Clamp( MathF.Sqrt( ratio ), MinFactor, MaxFactor );
+    }
+}</code></pre>
+          </details>
+          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
+          <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C#</dd><dt>Focus</dt><dd>Génération procédurale · économie</dd><dt>Format</dt><dd>Projet solo</dd><dt>Statut</dt><dd>En cours · titre provisoire</dd></dl>
         </div>
       </div></article>
 <article class="card frame notch" data-tags="dev gd"><div class="in">
