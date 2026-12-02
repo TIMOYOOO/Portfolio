@@ -276,7 +276,7 @@ details.code pre { color: #D7D4CC; }
   <div class="links">
     <a href="#projets">Projets</a>
     <a href="#outils">Outils</a>
-    <a href="#jams">Game jams</a>
+    <a href="#concepts">Concepts</a>
     <a href="#poles">Services</a>
     <a href="#ia">IA</a>
     <a href="#parcours">Parcours</a>
@@ -300,7 +300,7 @@ details.code pre { color: #D7D4CC; }
       <div><span class="mono">Expérience</span><span class="v">Jeu &amp; modding depuis 2018</span></div>
       <div><span class="mono">Moteurs</span><span class="v">Unreal · Source 1 &amp; 2 · Unity</span></div>
       <div><span class="mono">Langages</span><span class="v">Lua · C#</span></div>
-      <div><span class="mono">Projets</span><span class="v">5 en cours · 1 en pause · 2 outils · 2 Garry's Mod · 5 jams</span></div>
+      <div><span class="mono">Projets</span><span class="v">4 en cours · 1 outil · 5 concepts · 6 jams · 1 serveur Garry's Mod</span></div>
       <div><span class="mono">Formation</span><span class="v">Master conception ludique · 2026</span></div>
       <div><span class="mono">Statut</span><span class="v" style="color:var(--mute)">● Indisponible</span></div>
     </aside>
@@ -308,7 +308,7 @@ details.code pre { color: #D7D4CC; }
 
   <section class="sec reg" id="projets" aria-labelledby="h-proj">
     <div class="sec-head">
-      <div style="display:grid;gap:10px"><span class="mono">En développement · en pause</span><h2 id="h-proj" class="scr">Projets en cours</h2></div>
+      <div style="display:grid;gap:10px"><span class="mono">En développement</span><h2 id="h-proj" class="scr">Projets en cours</h2></div>
       <div class="filter" role="group" aria-label="Filtrer par pôle">
         <span class="mono">Pôle</span>
         <button id="f-all" data-pole="all" aria-pressed="true">Tout</button>
@@ -551,170 +551,46 @@ public class ReachLocationObjective : QuestObjective
         </div>
       </div></article>
 <article class="card frame notch" data-tags="dev gd"><div class="in">
-        <div class="viz clip"><video id="vid-lineages" src="media/lineages.mp4" poster="media/lineages.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : le héros sous un grand chêne au clair de lune, le contact avec un monstre, puis un combat sur une grille de cases dans la forêt jusqu'à la victoire"></video><div class="hud"><span>REC ● S&amp;BOX · SOURCE 2</span><span>COMBAT TACTIQUE</span></div></div>
+        <div class="viz shot wide"><img src="media/lineages-topdown.webp" alt="Lineages vu du dessus : l'apprenti frappe d'un arc de lame deux buissefeuilles dans une clairière de nuit semée de fleurs pâles" loading="lazy"></div>
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">S2-02</span> / s&amp;box</span><span class="stamp">En cours</span></div>
           <h3 class="scr">Lineages</h3>
-          <p>RPG au tour par tour en <b>2.5D peinte</b>, que je mène seul. On explore une clairière de nuit ; toucher un monstre ferme un iris d'encre et ouvre un <b>combat tactique sur grille</b> : points d'action et de mouvement, portée, ligne de vue, obstacles qui occupent plusieurs cases.</p>
-          <p>Les règles du combat sont un <b>modèle pur</b>, sans moteur : chaque commande est validée puis appliquée et rend une liste d'événements que la scène joue ensuite. Le modèle se teste hors de l'éditeur, et l'IA des monstres passe par les mêmes commandes que le joueur.</p>
+          <p>Action-RPG en <b>vue du dessus</b>, peint, que je mène seul. On crée le premier héros de sa lignée, puis on se bat <b>en temps réel</b> sur place, dans une clairière de nuit : déplacement, regard vers la souris, capacités sur les touches, ennemis qui télégraphient leurs attaques au sol.</p>
+          <p>Les ennemis, des buissefeuilles au boss, partagent <b>un seul cerveau</b> : une machine à états qui choisit sa cible, tourne autour d'elle, attend une ouverture puis tire une attaque au sort, pondérée par phase et par distance. Un nouvel ennemi n'est qu'une liste d'attaques.</p>
           <div class="fx-list" aria-label="Fonctionnalités">
-            <span><b>Combat sur grille</b>PA / PM, zones de sorts, ligne de vue</span>
+            <span><b>Combat temps réel</b>combos, esquive, télégraphes au sol</span>
             <span><b>Character creator</b>« premier de la lignée »</span>
             <span><b>Feuillage procédural</b>espèces, écorces, LOD en mètres</span>
-            <span><b>Nuit peinte</b>rayons de lune, bioluminescence</span>
-            <span><b>Transitions</b>iris d'encre, musique qui suit la scène</span>
+            <span><b>Nuit peinte</b>lumière qui suit le héros, bioluminescence</span>
+            <span><b>Cerveau d'ennemi</b>un seul pour monstres et boss</span>
             <span><b>Menu vivant</b>caméra devant le chêne, lucioles</span>
           </div>
           <details class="code" id="code-lineages">
             <summary>Voir le code</summary>
-            <pre><code data-cs>// Une commande est d'abord validée : le refus dit pourquoi, l'interface l'affiche tel quel
-public static Refusal Validate( BattleState s, Command c )
+            <pre><code data-cs>// Cible : le héros vivant le plus proche, avec un bonus pour celui qui vient de le frapper
+Target = Scene.GetAll&lt;Hero&gt;()
+    .Select( p =&gt; p.Components.Get&lt;Damageable&gt;() )
+    .Where( d =&gt; d.IsValid() &amp;&amp; !d.IsDead )
+    .OrderBy( d =&gt; Flat( d.WorldPosition - WorldPosition ).Length - ( d.GameObject == _lastAttacker ? AttackerBonus : 0f ) )
+    .FirstOrDefault();
+
+// Attaque : seulement sur une ouverture (étourdi, ralenti, en fin d'action, dos tourné), puis tirage pondéré
+var ready = _attacks.Where( a =&gt; a.CanStart( Phases?.Phase ?? 1, distance ) ).ToList();
+if ( ready.Count == 0 || Opening() is null ) return;
+
+var roll = Game.Random.Float( ready.Sum( a =&gt; MathF.Max( a.Weight, 0f ) ) );
+var chosen = ready[^1];
+foreach ( var attack in ready )
 {
-    if ( s.Outcome != BattleOutcome.None ) return Refusal.BattleOver;
-    if ( c.Actor != s.Turn.Current ) return Refusal.NotYourTurn;
-    var f = s.Fighters[c.Actor];
-
-    switch ( c )
-    {
-        case Command.Move m:
-            if ( !s.Grid.IsWalkable( m.To ) || s.FighterAt( m.To ) is not null ) return Refusal.InvalidCell;
-            if ( Reach( s, f ).Contains( m.To ) ) return Refusal.None;
-            // Hors des PM : trop loin, ou fermée par un mur
-            return s.Grid.Flood( f.Cell, s.Grid.Width * s.Grid.Height, p =&gt; s.FighterAt( p ) is not null ).Contains( m.To )
-                ? Refusal.NotEnoughMp : Refusal.NoPath;
-
-        case Command.Cast k:
-            if ( k.Skill &lt; 0 || k.Skill &gt;= f.Skills.Count ) return Refusal.UnknownSkill;
-            if ( f.Skills[k.Skill].ApCost &gt; f.Ap ) return Refusal.NotEnoughAp;
-            return CanTarget( s, f, f.Skills[k.Skill], k.Target );
-    }
-    return Refusal.None;
+    roll -= MathF.Max( attack.Weight, 0f );
+    if ( roll &gt; 0f ) continue;
+    chosen = attack;
+    break;
 }
-
-// Puis appliquée : l'état change et la scène reçoit des événements à jouer
-case Command.Cast k:
-    var skill = f.Skills[k.Skill];
-    f.Ap -= skill.ApCost;
-    var area = Zone.Cells( s.Grid, skill.Zone, skill.ZoneSize, f.Cell, k.Target );
-    events.Add( new CombatEvent.SkillCast( f.Id, k.Skill, k.Target, area, f.Ap ) );
-    var ctx = new EffectContext { State = s, Caster = f, Skill = skill, Target = k.Target, Area = area, Events = events };
-    foreach ( var effect in skill.Effects ) effect.Apply( ctx );
-    if ( !CheckEnd( s, events ) &amp;&amp; !f.Alive ) NextTurn( s, events );
-    break;</code></pre>
+_ = RunAttack( chosen, Target );</code></pre>
           </details>
           <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
-          <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C# · Razor</dd><dt>Focus</dt><dd>Combat tactique · rendu peint</dd><dt>Format</dt><dd>Projet solo</dd><dt>Statut</dt><dd>En cours</dd></dl>
-        </div>
-      </div></article>
-<article class="card frame notch" data-tags="dev gd"><div class="in">
-        <div class="viz clip"><video id="vid-comptoirs" src="media/comptoirs.mp4" poster="media/comptoirs.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : la place du marché d'une ville médiévale avec ses étals et ses habitants, puis la caméra recule jusqu'à la vue carte de la ville fortifiée, de sa rivière et du brouillard alentour"></video><div class="hud"><span>REC ● S&amp;BOX · SOURCE 2</span><span>RÉGION GÉNÉRÉE</span></div></div>
-        <div class="card-body">
-          <div class="card-top"><span class="mono"><span class="acc">S2-03</span> / s&amp;box</span><span class="stamp">En cours</span></div>
-          <h3 class="scr">Comptoirs</h3>
-          <p>Jeu de commerce médiéval en vue de dessus, que je mène seul. On tient une boutique dans une ville, on ouvre des <b>routes d'import et d'export</b> que des charretiers parcourent, on envoie un émissaire lever le brouillard sur les villages voisins, et le <b>marché fixe ses prix</b> selon ce qui abonde ou manque autour de lui.</p>
-          <p>La région entière <b>sort d'un générateur en code</b> : un fichier de données décrit relief, rivières, lieux et routes, et la scène se reconstruit en une trentaine de secondes. Des scripts de contrôle vérifient ensuite que les 31 lieux sont reliés et que la boucle de commerce tient.</p>
-          <div class="fx-list" aria-label="Fonctionnalités">
-            <span><b>Région générée</b>relief, rivières, villes, routes</span>
-            <span><b>Routes commerciales</b>charretiers, chargements, trajets</span>
-            <span><b>Marché vivant</b>prix liés à l'abondance proche</span>
-            <span><b>Brouillard de guerre</b>volumétrique, levé par l'émissaire</span>
-            <span><b>Monde qui évolue</b>chemins qui s'usent, villages qui grandissent</span>
-            <span><b>Vue carte</b>au dézoom maximal, sans changer d'écran</span>
-          </div>
-          <details class="code" id="code-comptoirs">
-            <summary>Voir le code</summary>
-            <pre><code data-cs>// Prix d'une marchandise au marché : ((besoin + amorti) / (offre + surplus + amorti)) ^ 0,5, borné entre 0,6 et 1,6.
-// Offre = stocks des producteurs dans un rayon de 600 m, besoin = quatre jours de demande des consommateurs,
-// chacun pondéré par sa distance ; surplus = caisses que le joueur vient de vendre, qui s'estompent de 5 % par heure.
-public void RecomputeMarket()
-{
-    var market = Market;
-    if ( market == null ) return;
-    foreach ( var good in Goods )
-    {
-        float supply = 0, need = 0;
-        foreach ( var p in Partners )
-        {
-            if ( p == market || !IsOpen( p ) ) continue;
-            var weight = 1f - Math.Clamp( PlaceDistance( market.PlaceId, p.PlaceId ) / MarketRadius, 0f, 1f );
-            if ( weight &lt;= 0f ) continue;
-            if ( Offer( p, good ) is { } offer ) supply += weight * StockOf( p, good );
-            if ( Want( p, good ) is { } want ) need += weight * Target( want );
-        }
-        // L'amorti évite qu'une région pauvre fasse s'envoler les prix
-        var ratio = (need + MarketDamping) / MathF.Max( supply + _glut.GetValueOrDefault( good ) + MarketDamping, 1f );
-        _factor[good] = Math.Clamp( MathF.Sqrt( ratio ), MinFactor, MaxFactor );
-    }
-}</code></pre>
-          </details>
-          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
-          <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C#</dd><dt>Focus</dt><dd>Génération procédurale · économie</dd><dt>Format</dt><dd>Projet solo</dd><dt>Statut</dt><dd>En cours · titre provisoire</dd></dl>
-        </div>
-      </div></article>
-<article class="card frame notch" data-tags="dev gd"><div class="in">
-        <div class="viz clip"><video id="vid-city" src="media/city.mp4" poster="media/city.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : deux immeubles voxel aux fenêtres lumineuses, de nuit, avec bloom et vignette"></video><div class="hud"><span>REC ● UNITY 6 · URP</span><span>POST-PROCESS</span></div></div>
-        <div class="card-body">
-          <div class="card-top"><span class="mono"><span class="acc">TMY-03</span> / City</span><span class="stamp">En pause</span></div>
-          <h3 class="scr">Cyber City-builder</h3>
-          <p>Jeu de construction de ville dans un univers cyberpunk. Les effets des bâtiments reposent sur un système modulaire : chaque capacité associe un <b>déclencheur</b> et un <b>effet</b>, tous deux bâtis sur des classes abstraites. Un nouvel effet s'ajoute en une classe, puis s'assemble dans l'éditeur Unity sans toucher au reste du code.</p>
-          <p class="feat"><span class="mono acc">Rendu</span> Ambiance néon nocturne construite en <b>post-process</b> : le bloom fait rayonner les fenêtres et les enseignes émissives, la profondeur de champ et la vignette concentrent le regard sur la ville, le grain de film donne la texture finale.</p>
-          <div class="fx-list" aria-label="Effets de post-process utilisés">
-            <span><b>Bloom</b>seuil 0,9 · diffusion 0,7</span>
-            <span><b>Depth of Field</b>mise au point</span>
-            <span><b>Vignette</b>intensité 0,3</span>
-            <span><b>Film Grain</b>intensité 0,3</span>
-          </div>
-          <div class="combo" aria-label="Exemples de déclencheurs et d'effets">
-            <div><span class="mono">Déclencheurs</span><span>OnPlacement</span><span>OnSelectionPhase</span><span>OnTurnEnd</span></div>
-            <div class="plus" aria-hidden="true">+</div>
-            <div><span class="mono">Effets</span><span>GainResource</span><span>GainResourcePerAdjacentSameType</span><span>GrantPerTurnAction</span><span>MakeOverwritable</span></div>
-          </div>
-          <details class="code" id="code-city">
-            <summary>Voir le code</summary>
-            <pre><code data-cs>public abstract class AbilityTrigger : ScriptableObject
-{
-    public abstract void InitAbility(AbilityContext abilityContext, AbilityEffect abilityEffect);
-    public abstract void CleanupAbility(AbilityContext abilityContext, AbilityEffect abilityEffect);
-}
-
-public abstract class AbilityEffect : ScriptableObject
-{
-    public abstract void ApplyAbility(AbilityContext abilityContext);
-}
-
-// Une capacité = un déclencheur + un effet, assemblés dans l'inspecteur
-[Serializable]
-public class AbilityV2
-{
-    public AbilityTrigger abilityTrigger;
-    public AbilityEffect abilityEffect;
-
-    public void InitAbility(AbilityContext abilityContext)
-    {
-        abilityTrigger.InitAbility(abilityContext, abilityEffect);
-    }
-}
-
-// Exemple d'effet : +N ressources par voisin du même type
-public class GainResourcePerAdjacentSameType : AbilityEffect
-{
-    public ResourceType resourceType = ResourceType.VictoryPoints;
-    [Min(0)] public int quantityPerNeighbor = 1;
-
-    public override void ApplyAbility(AbilityContext abilityContext)
-    {
-        BuildingInstance own = abilityContext.Owner.GetComponent&lt;BuildingInstance&gt;();
-        int count = 0;
-        foreach (GameObject neighbor in GridManager.Instance.GetOrthogonalAdjacentBuildings(abilityContext.Owner))
-            if (neighbor.GetComponent&lt;BuildingInstance&gt;()?.Data == own.Data) count++;
-
-        if (count &gt; 0)
-            ResourceManager.Instance.AddResource(resourceType, count * quantityPerNeighbor);
-    }
-}</code></pre>
-          </details>
-          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
-          <dl class="sheet"><dt>Moteur</dt><dd>Unity</dd><dt>Langage</dt><dd>C#</dd><dt>Architecture</dt><dd>Classes abstraites · ScriptableObjects</dd><dt>Rendu</dt><dd>URP · Volume de post-process</dd><dt>Statut</dt><dd>En pause</dd></dl>
+          <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C# · Razor</dd><dt>Focus</dt><dd>Combat temps réel · rendu peint</dd><dt>Format</dt><dd>Projet solo</dd><dt>Statut</dt><dd>En cours</dd></dl>
         </div>
       </div></article>
     </div>
@@ -783,6 +659,226 @@ export function taskScript(task) {
           <a class="play" href="https://github.com/TIMOYOOO/engram-releases/releases/latest" target="_blank" rel="noopener">Télécharger Engram (GitHub Releases) ↗</a>
         </div>
       </div></article>
+    </div>
+    <p class="empty" hidden data-empty>Aucun outil sur ce pôle.</p>
+  </section>
+
+  <section class="sec reg" id="archives" aria-labelledby="h-arch">
+    <div class="sec-head">
+      <div style="display:grid;gap:10px"><span class="mono">Projets passés</span><h2 id="h-arch" class="scr">Archives</h2></div>
+    </div>
+    <div class="cards" data-list>
+      <article class="card frame notch" data-tags="dev gd ops"><div class="in">
+        <div class="viz clip"><video id="vid-love" src="media/love-constellation.mp4" poster="media/love-constellation.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : Effondrement stellaire, un vortex violet qui attire et étourdit les ennemis"></video><div class="hud"><span>REC ● IN-GAME</span><span>LOVE CONSTELLATION</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">ARC-01</span> / Garry's Mod</span><span class="stamp">Fermé</span></div>
+          <h3>Serveur roleplay Jujutsu Kaisen</h3>
+          <p>Serveur Garry's Mod de jeu de rôle sur le thème de Jujutsu Kaisen : sorts innés, clans, écoles, personnalisation des personnages, système de déplacement, cosmétiques. Deux versions majeures ouvertes au public, avec des mises à jour régulières annoncées à la communauté.</p>
+          <p class="feat"><span class="mono acc">Extrait</span> Sort inné <b>Love Constellation</b> : les attaques posent des marques stellaires, puis l'Effondrement stellaire attire et étourdit tous les ennemis marqués. <b>VFX, développement et game design réalisés seul.</b></p>
+          <div class="stats">
+            <div><span class="n">1 238</span><span class="mono">Abonnés TikTok</span></div>
+            <div><span class="n">30 K</span><span class="mono">J'aime</span></div>
+            <div><span class="n">165 K</span><span class="mono">Vues, meilleure vidéo</span></div>
+          </div>
+          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span><span class="tag ops">Gestion</span></div>
+          <dl class="sheet"><dt>Moteur</dt><dd>Garry's Mod · Source 1</dd><dt>Langage</dt><dd>Lua</dd><dt>Versions</dt><dd>V1 · V2</dd><dt>Statut</dt><dd>Fermé</dd></dl>
+          <a class="play" href="https://www.tiktok.com/@foc_jjk" target="_blank" rel="noopener">Voir le TikTok du serveur ↗</a>
+        </div>
+      </div></article>
+    </div>
+    <p class="empty" hidden data-empty>Aucun projet archivé sur ce pôle.</p>
+  </section>
+
+  <section class="sec reg" id="concepts" aria-labelledby="h-concepts">
+    <div class="sec-head">
+      <div style="display:grid;gap:10px"><span class="mono">Prototypes · projets arrêtés · game jams</span><h2 id="h-concepts" class="scr">Concepts</h2></div>
+    </div>
+    <div style="display:grid;gap:20px">
+    <div class="cards" data-list>
+<article class="card frame notch" data-tags="dev gd"><div class="in">
+        <div class="viz clip"><video id="vid-lineages" src="media/lineages.mp4" poster="media/lineages.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : le héros sous un grand chêne au clair de lune, le contact avec un monstre, puis un combat sur une grille de cases dans la forêt jusqu'à la victoire"></video><div class="hud"><span>REC ● S&amp;BOX · SOURCE 2</span><span>COMBAT TACTIQUE</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">CPT-01</span> / s&amp;box</span><span class="stamp">Prototype</span></div>
+          <h3 class="scr">Lineages — combat tactique</h3>
+          <p>Premier prototype de Lineages, en <b>2.5D peinte</b>, remplacé depuis par le combat temps réel. On explore une clairière de nuit ; toucher un monstre ferme un iris d'encre et ouvre un <b>combat tactique sur grille</b> : points d'action et de mouvement, portée, ligne de vue, obstacles qui occupent plusieurs cases.</p>
+          <p>Les règles du combat sont un <b>modèle pur</b>, sans moteur : chaque commande est validée puis appliquée et rend une liste d'événements que la scène joue ensuite. Le modèle se teste hors de l'éditeur, et l'IA des monstres passe par les mêmes commandes que le joueur.</p>
+          <div class="fx-list" aria-label="Fonctionnalités">
+            <span><b>Combat sur grille</b>PA / PM, zones de sorts, ligne de vue</span>
+            <span><b>Character creator</b>« premier de la lignée »</span>
+            <span><b>Feuillage procédural</b>espèces, écorces, LOD en mètres</span>
+            <span><b>Nuit peinte</b>rayons de lune, bioluminescence</span>
+            <span><b>Transitions</b>iris d'encre, musique qui suit la scène</span>
+            <span><b>Menu vivant</b>caméra devant le chêne, lucioles</span>
+          </div>
+          <details class="code" id="code-lineages">
+            <summary>Voir le code</summary>
+            <pre><code data-cs>// Une commande est d'abord validée : le refus dit pourquoi, l'interface l'affiche tel quel
+public static Refusal Validate( BattleState s, Command c )
+{
+    if ( s.Outcome != BattleOutcome.None ) return Refusal.BattleOver;
+    if ( c.Actor != s.Turn.Current ) return Refusal.NotYourTurn;
+    var f = s.Fighters[c.Actor];
+
+    switch ( c )
+    {
+        case Command.Move m:
+            if ( !s.Grid.IsWalkable( m.To ) || s.FighterAt( m.To ) is not null ) return Refusal.InvalidCell;
+            if ( Reach( s, f ).Contains( m.To ) ) return Refusal.None;
+            // Hors des PM : trop loin, ou fermée par un mur
+            return s.Grid.Flood( f.Cell, s.Grid.Width * s.Grid.Height, p =&gt; s.FighterAt( p ) is not null ).Contains( m.To )
+                ? Refusal.NotEnoughMp : Refusal.NoPath;
+
+        case Command.Cast k:
+            if ( k.Skill &lt; 0 || k.Skill &gt;= f.Skills.Count ) return Refusal.UnknownSkill;
+            if ( f.Skills[k.Skill].ApCost &gt; f.Ap ) return Refusal.NotEnoughAp;
+            return CanTarget( s, f, f.Skills[k.Skill], k.Target );
+    }
+    return Refusal.None;
+}
+
+// Puis appliquée : l'état change et la scène reçoit des événements à jouer
+case Command.Cast k:
+    var skill = f.Skills[k.Skill];
+    f.Ap -= skill.ApCost;
+    var area = Zone.Cells( s.Grid, skill.Zone, skill.ZoneSize, f.Cell, k.Target );
+    events.Add( new CombatEvent.SkillCast( f.Id, k.Skill, k.Target, area, f.Ap ) );
+    var ctx = new EffectContext { State = s, Caster = f, Skill = skill, Target = k.Target, Area = area, Events = events };
+    foreach ( var effect in skill.Effects ) effect.Apply( ctx );
+    if ( !CheckEnd( s, events ) &amp;&amp; !f.Alive ) NextTurn( s, events );
+    break;</code></pre>
+          </details>
+          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
+          <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C# · Razor</dd><dt>Focus</dt><dd>Combat tactique · rendu peint</dd><dt>Format</dt><dd>Projet solo</dd><dt>Statut</dt><dd>Prototype · remplacé</dd></dl>
+        </div>
+      </div></article>
+<article class="card frame notch" data-tags="dev gd"><div class="in">
+        <div class="viz clip"><video id="vid-comptoirs" src="media/comptoirs.mp4" poster="media/comptoirs.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : la place du marché d'une ville médiévale avec ses étals et ses habitants, puis la caméra recule jusqu'à la vue carte de la ville fortifiée, de sa rivière et du brouillard alentour"></video><div class="hud"><span>REC ● S&amp;BOX · SOURCE 2</span><span>RÉGION GÉNÉRÉE</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">CPT-02</span> / s&amp;box</span><span class="stamp">Arrêté</span></div>
+          <h3 class="scr">Comptoirs</h3>
+          <p>Jeu de commerce médiéval en vue de dessus, que j'ai mené seul. On tient une boutique dans une ville, on ouvre des <b>routes d'import et d'export</b> que des charretiers parcourent, on envoie un émissaire lever le brouillard sur les villages voisins, et le <b>marché fixe ses prix</b> selon ce qui abonde ou manque autour de lui.</p>
+          <p>La région entière <b>sort d'un générateur en code</b> : un fichier de données décrit relief, rivières, lieux et routes, et la scène se reconstruit en une trentaine de secondes. Des scripts de contrôle vérifient ensuite que les 31 lieux sont reliés et que la boucle de commerce tient.</p>
+          <div class="fx-list" aria-label="Fonctionnalités">
+            <span><b>Région générée</b>relief, rivières, villes, routes</span>
+            <span><b>Routes commerciales</b>charretiers, chargements, trajets</span>
+            <span><b>Marché vivant</b>prix liés à l'abondance proche</span>
+            <span><b>Brouillard de guerre</b>volumétrique, levé par l'émissaire</span>
+            <span><b>Monde qui évolue</b>chemins qui s'usent, villages qui grandissent</span>
+            <span><b>Vue carte</b>au dézoom maximal, sans changer d'écran</span>
+          </div>
+          <details class="code" id="code-comptoirs">
+            <summary>Voir le code</summary>
+            <pre><code data-cs>// Prix d'une marchandise au marché : ((besoin + amorti) / (offre + surplus + amorti)) ^ 0,5, borné entre 0,6 et 1,6.
+// Offre = stocks des producteurs dans un rayon de 600 m, besoin = quatre jours de demande des consommateurs,
+// chacun pondéré par sa distance ; surplus = caisses que le joueur vient de vendre, qui s'estompent de 5 % par heure.
+public void RecomputeMarket()
+{
+    var market = Market;
+    if ( market == null ) return;
+    foreach ( var good in Goods )
+    {
+        float supply = 0, need = 0;
+        foreach ( var p in Partners )
+        {
+            if ( p == market || !IsOpen( p ) ) continue;
+            var weight = 1f - Math.Clamp( PlaceDistance( market.PlaceId, p.PlaceId ) / MarketRadius, 0f, 1f );
+            if ( weight &lt;= 0f ) continue;
+            if ( Offer( p, good ) is { } offer ) supply += weight * StockOf( p, good );
+            if ( Want( p, good ) is { } want ) need += weight * Target( want );
+        }
+        // L'amorti évite qu'une région pauvre fasse s'envoler les prix
+        var ratio = (need + MarketDamping) / MathF.Max( supply + _glut.GetValueOrDefault( good ) + MarketDamping, 1f );
+        _factor[good] = Math.Clamp( MathF.Sqrt( ratio ), MinFactor, MaxFactor );
+    }
+}</code></pre>
+          </details>
+          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
+          <dl class="sheet"><dt>Moteur</dt><dd>s&amp;box · Source 2</dd><dt>Langage</dt><dd>C#</dd><dt>Focus</dt><dd>Génération procédurale · économie</dd><dt>Format</dt><dd>Projet solo</dd><dt>Statut</dt><dd>Arrêté</dd></dl>
+        </div>
+      </div></article>
+<article class="card frame notch" data-tags="dev gd"><div class="in">
+        <div class="viz clip"><video id="vid-city" src="media/city.mp4" poster="media/city.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : deux immeubles voxel aux fenêtres lumineuses, de nuit, avec bloom et vignette"></video><div class="hud"><span>REC ● UNITY 6 · URP</span><span>POST-PROCESS</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">CPT-03</span> / Unity</span><span class="stamp">En pause</span></div>
+          <h3 class="scr">Cyber City-builder</h3>
+          <p>Jeu de construction de ville dans un univers cyberpunk. Les effets des bâtiments reposent sur un système modulaire : chaque capacité associe un <b>déclencheur</b> et un <b>effet</b>, tous deux bâtis sur des classes abstraites. Un nouvel effet s'ajoute en une classe, puis s'assemble dans l'éditeur Unity sans toucher au reste du code.</p>
+          <p class="feat"><span class="mono acc">Rendu</span> Ambiance néon nocturne construite en <b>post-process</b> : le bloom fait rayonner les fenêtres et les enseignes émissives, la profondeur de champ et la vignette concentrent le regard sur la ville, le grain de film donne la texture finale.</p>
+          <div class="fx-list" aria-label="Effets de post-process utilisés">
+            <span><b>Bloom</b>seuil 0,9 · diffusion 0,7</span>
+            <span><b>Depth of Field</b>mise au point</span>
+            <span><b>Vignette</b>intensité 0,3</span>
+            <span><b>Film Grain</b>intensité 0,3</span>
+          </div>
+          <div class="combo" aria-label="Exemples de déclencheurs et d'effets">
+            <div><span class="mono">Déclencheurs</span><span>OnPlacement</span><span>OnSelectionPhase</span><span>OnTurnEnd</span></div>
+            <div class="plus" aria-hidden="true">+</div>
+            <div><span class="mono">Effets</span><span>GainResource</span><span>GainResourcePerAdjacentSameType</span><span>GrantPerTurnAction</span><span>MakeOverwritable</span></div>
+          </div>
+          <details class="code" id="code-city">
+            <summary>Voir le code</summary>
+            <pre><code data-cs>public abstract class AbilityTrigger : ScriptableObject
+{
+    public abstract void InitAbility(AbilityContext abilityContext, AbilityEffect abilityEffect);
+    public abstract void CleanupAbility(AbilityContext abilityContext, AbilityEffect abilityEffect);
+}
+
+public abstract class AbilityEffect : ScriptableObject
+{
+    public abstract void ApplyAbility(AbilityContext abilityContext);
+}
+
+// Une capacité = un déclencheur + un effet, assemblés dans l'inspecteur
+[Serializable]
+public class AbilityV2
+{
+    public AbilityTrigger abilityTrigger;
+    public AbilityEffect abilityEffect;
+
+    public void InitAbility(AbilityContext abilityContext)
+    {
+        abilityTrigger.InitAbility(abilityContext, abilityEffect);
+    }
+}
+
+// Exemple d'effet : +N ressources par voisin du même type
+public class GainResourcePerAdjacentSameType : AbilityEffect
+{
+    public ResourceType resourceType = ResourceType.VictoryPoints;
+    [Min(0)] public int quantityPerNeighbor = 1;
+
+    public override void ApplyAbility(AbilityContext abilityContext)
+    {
+        BuildingInstance own = abilityContext.Owner.GetComponent&lt;BuildingInstance&gt;();
+        int count = 0;
+        foreach (GameObject neighbor in GridManager.Instance.GetOrthogonalAdjacentBuildings(abilityContext.Owner))
+            if (neighbor.GetComponent&lt;BuildingInstance&gt;()?.Data == own.Data) count++;
+
+        if (count &gt; 0)
+            ResourceManager.Instance.AddResource(resourceType, count * quantityPerNeighbor);
+    }
+}</code></pre>
+          </details>
+          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
+          <dl class="sheet"><dt>Moteur</dt><dd>Unity</dd><dt>Langage</dt><dd>C#</dd><dt>Architecture</dt><dd>Classes abstraites · ScriptableObjects</dd><dt>Rendu</dt><dd>URP · Volume de post-process</dd><dt>Statut</dt><dd>En pause</dd></dl>
+        </div>
+      </div></article>
+      <article class="card frame notch" data-tags="gd"><div class="in">
+        <div class="viz clip"><video id="vid-eden" src="media/eden.mp4" poster="media/eden.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : apparition d'un gigantesque avatar ailé d'énergie violette"></video><div class="hud"><span>REC ● IN-GAME</span><span>VFX</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">CPT-04</span> / Garry's Mod</span><span class="stamp">Non terminé</span></div>
+          <h3>Eden — Shinobi World</h3>
+          <p>Projet de serveur Garry's Mod de jeu de rôle dans un univers shinobi, jamais sorti. J'y étais en charge du <b>game design</b> et des <b>VFX</b> : conception des techniques et de leurs effets visuels.</p>
+          <p class="feat"><span class="mono acc">Extrait</span> Apparition du <b>Susano</b>, l'avatar géant d'un combattant, puis ses techniques : mur de flammes noires, frappe sismique, flèches enflammées.</p>
+          <div class="stats">
+            <div><span class="n">1 279</span><span class="mono">Abonnés TikTok</span></div>
+            <div><span class="n">11,8 K</span><span class="mono">J'aime</span></div>
+            <div><span class="n">87,9 K</span><span class="mono">Vues, meilleure vidéo</span></div>
+          </div>
+          <div class="tags"><span class="tag gd">GD</span></div>
+          <dl class="sheet"><dt>Moteur</dt><dd>Garry's Mod · Source 1</dd><dt>Mon rôle</dt><dd>Game design · VFX</dd><dt>Statut</dt><dd>Non terminé</dd></dl>
+          <a class="play" href="https://www.tiktok.com/@eden_shinobi_world" target="_blank" rel="noopener">Voir le TikTok du projet ↗</a>
+        </div>
+      </div></article>
       <article class="card frame notch" data-tags="dev"><div class="in">
         <div class="viz capri-stage" aria-label="Capri perchée sur une fenêtre d'agent">
           <div class="mini-win" aria-hidden="true">
@@ -793,9 +889,9 @@ export function taskScript(task) {
           <span class="credit">Personnage : mochiiwuff</span>
         </div>
         <div class="card-body">
-          <div class="card-top"><span class="mono"><span class="acc">OUT-02</span> / Open source</span><span class="stamp">Contribution</span></div>
+          <div class="card-top"><span class="mono"><span class="acc">CPT-05</span> / Open source</span><span class="stamp">Arrêtée</span></div>
           <h3 class="scr">Capri</h3>
-          <p>Un compagnon de bureau qui suit les agents Claude Code : actions en cours, demandes de permission, fin de tâche. C'est un projet open source de <a href="https://github.com/mochiiwuff/capri-desktop" target="_blank" rel="noopener">mochiiwuff</a> (licence MIT), que je fais évoluer dans ma propre version.</p>
+          <p>Un compagnon de bureau qui suit les agents Claude Code : actions en cours, demandes de permission, fin de tâche. C'est un projet open source de <a href="https://github.com/mochiiwuff/capri-desktop" target="_blank" rel="noopener">mochiiwuff</a> (licence MIT), que j'ai fait évoluer dans ma propre version avant de l'arrêter.</p>
           <div class="feat"><span class="mono acc">Mes ajouts</span>
             <ul class="adds">
               <li><b>Capri sur le téléphone</b> : une app Android native où elle apparaît, animée, par-dessus les autres applis ; des notifications à deux niveaux d'urgence ; des mises à jour envoyées depuis le PC et vérifiées par empreinte SHA-256.</li>
@@ -830,60 +926,14 @@ const MOVE = {
 const norm = (text) => String(text).toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();</code></pre>
           </details>
           <div class="tags"><span class="tag dev">Dev</span></div>
-          <dl class="sheet"><dt>Pile</dt><dd>Electron · Node.js · Android (Java) · PWA · Ollama · API Claude</dd><dt>Mon rôle</dt><dd>Contributeur · 14 commits, ≈ 7 500 lignes</dd><dt>Licence</dt><dd>MIT</dd></dl>
+          <dl class="sheet"><dt>Pile</dt><dd>Electron · Node.js · Android (Java) · PWA · Ollama · API Claude</dd><dt>Mon rôle</dt><dd>Contributeur · 14 commits, ≈ 7 500 lignes</dd><dt>Licence</dt><dd>MIT</dd><dt>Statut</dt><dd>Arrêtée</dd></dl>
         </div>
       </div></article>
     </div>
-    <p class="empty" hidden data-empty>Aucun outil sur ce pôle.</p>
-  </section>
-
-  <section class="sec reg" id="archives" aria-labelledby="h-arch">
-    <div class="sec-head">
-      <div style="display:grid;gap:10px"><span class="mono">Projets passés</span><h2 id="h-arch" class="scr">Archives</h2></div>
+    <p class="empty" hidden data-empty>Aucun concept sur ce pôle.</p>
     </div>
-    <div class="cards" data-list>
-      <article class="card frame notch" data-tags="dev gd ops"><div class="in">
-        <div class="viz clip"><video id="vid-love" src="media/love-constellation.mp4" poster="media/love-constellation.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : Effondrement stellaire, un vortex violet qui attire et étourdit les ennemis"></video><div class="hud"><span>REC ● IN-GAME</span><span>LOVE CONSTELLATION</span></div></div>
-        <div class="card-body">
-          <div class="card-top"><span class="mono"><span class="acc">ARC-01</span> / Garry's Mod</span><span class="stamp">Fermé</span></div>
-          <h3>Serveur roleplay Jujutsu Kaisen</h3>
-          <p>Serveur Garry's Mod de jeu de rôle sur le thème de Jujutsu Kaisen : sorts innés, clans, écoles, personnalisation des personnages, système de déplacement, cosmétiques. Deux versions majeures ouvertes au public, avec des mises à jour régulières annoncées à la communauté.</p>
-          <p class="feat"><span class="mono acc">Extrait</span> Sort inné <b>Love Constellation</b> : les attaques posent des marques stellaires, puis l'Effondrement stellaire attire et étourdit tous les ennemis marqués. <b>VFX, développement et game design réalisés seul.</b></p>
-          <div class="stats">
-            <div><span class="n">1 238</span><span class="mono">Abonnés TikTok</span></div>
-            <div><span class="n">30 K</span><span class="mono">J'aime</span></div>
-            <div><span class="n">165 K</span><span class="mono">Vues, meilleure vidéo</span></div>
-          </div>
-          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span><span class="tag ops">Gestion</span></div>
-          <dl class="sheet"><dt>Moteur</dt><dd>Garry's Mod · Source 1</dd><dt>Langage</dt><dd>Lua</dd><dt>Versions</dt><dd>V1 · V2</dd><dt>Statut</dt><dd>Fermé</dd></dl>
-          <a class="play" href="https://www.tiktok.com/@foc_jjk" target="_blank" rel="noopener">Voir le TikTok du serveur ↗</a>
-        </div>
-      </div></article>
-      <article class="card frame notch" data-tags="gd"><div class="in">
-        <div class="viz clip"><video id="vid-eden" src="media/eden.mp4" poster="media/eden.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : apparition d'un gigantesque avatar ailé d'énergie violette"></video><div class="hud"><span>REC ● IN-GAME</span><span>VFX</span></div></div>
-        <div class="card-body">
-          <div class="card-top"><span class="mono"><span class="acc">ARC-02</span> / Garry's Mod</span><span class="stamp">Non terminé</span></div>
-          <h3>Eden — Shinobi World</h3>
-          <p>Projet de serveur Garry's Mod de jeu de rôle dans un univers shinobi, jamais sorti. J'y étais en charge du <b>game design</b> et des <b>VFX</b> : conception des techniques et de leurs effets visuels.</p>
-          <p class="feat"><span class="mono acc">Extrait</span> Apparition du <b>Susano</b>, l'avatar géant d'un combattant, puis ses techniques : mur de flammes noires, frappe sismique, flèches enflammées.</p>
-          <div class="stats">
-            <div><span class="n">1 279</span><span class="mono">Abonnés TikTok</span></div>
-            <div><span class="n">11,8 K</span><span class="mono">J'aime</span></div>
-            <div><span class="n">87,9 K</span><span class="mono">Vues, meilleure vidéo</span></div>
-          </div>
-          <div class="tags"><span class="tag gd">GD</span></div>
-          <dl class="sheet"><dt>Moteur</dt><dd>Garry's Mod · Source 1</dd><dt>Mon rôle</dt><dd>Game design · VFX</dd><dt>Statut</dt><dd>Non terminé</dd></dl>
-          <a class="play" href="https://www.tiktok.com/@eden_shinobi_world" target="_blank" rel="noopener">Voir le TikTok du projet ↗</a>
-        </div>
-      </div></article>
-    </div>
-    <p class="empty" hidden data-empty>Aucun projet archivé sur ce pôle.</p>
-  </section>
-
-  <section class="sec reg" id="jams" aria-labelledby="h-jams">
-    <div class="sec-head">
-      <div style="display:grid;gap:10px"><span class="mono">Unity · C# · jouables sur itch.io</span><h2 id="h-jams" class="scr">Game jams</h2></div>
-    </div>
+    <div style="display:grid;gap:20px">
+    <span class="mono">Game jams · Unity et s&amp;box</span>
     <div class="cards small" data-list>
       <article class="card frame notch" data-tags="dev gd"><div class="in">
         <div class="viz shot"><img src="jams/shadow.png" alt="Shadow Project.exe : silhouette noire d'une créature à un œil" loading="lazy"></div>
@@ -935,8 +985,18 @@ const norm = (text) => String(text).toLowerCase().normalize('NFD').replace(/\p{M
           <a class="play" href="https://go-for-rune.itch.io/bloody-mary" target="_blank" rel="noopener">Jouer sur itch.io ↗</a>
         </div>
       </div></article>
+      <article class="card frame notch" data-tags="dev gd"><div class="in">
+        <div class="viz clip"><video id="vid-100c1" src="media/100c1.mp4" poster="media/100c1.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : le guerrier charge à travers la prairie en labourant le sol, puis tourne sur lui-même au cœur d'une tornade devant un mannequin"></video><div class="hud"><span>REC ● S&amp;BOX</span><span>GUERRIER</span></div></div>
+        <div class="card-body">
+          <div class="card-top"><span class="mono"><span class="acc">JAM-06</span></span><span class="stamp">En cours</span></div>
+          <h3>100 contre 1</h3>
+          <p>Un boss en phases dans une arène, vue du dessus. Chaque classe a quatre actions, et la façon de se battre débloque les personnages suivants.</p>
+          <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
+        </div>
+      </div></article>
     </div>
     <p class="empty" hidden data-empty>Aucune game jam sur ce pôle.</p>
+    </div>
   </section>
 
   <section class="sec reg" id="parcours" aria-labelledby="h-edu">
