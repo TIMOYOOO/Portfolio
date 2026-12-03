@@ -336,7 +336,7 @@ tests/
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">UE-01</span> / nanos world</span><span class="stamp">En cours</span></div>
           <h3 class="scr">Projet Unreal I</h3>
-          <p>Gamemode en développement, <b>porté du Lua vers le C#</b>, serveur et client. Le code est découpé en une cinquantaine de modules. Chaque module parle au moteur à travers une <b>interface</b> : sa logique se teste hors du jeu. La parité avec l'ancienne version est vérifiée par <b>127 tests</b> qui rejouent sur le C# des scénarios enregistrés sur le Lua.</p>
+          <p>Gamemode serveur et client que j'ai <b>porté du Lua vers le C#</b>. Une cinquantaine de modules, chacun parle au moteur par une interface, donc sa logique se teste hors du jeu. <b>127 tests</b> rejouent sur le C# des parties enregistrées sur le Lua pour vérifier que rien n'a changé.</p>
           <details class="code" id="code-ue1">
             <summary>Voir le code</summary>
             <pre><code data-cs>// La logique du module ne connaît pas le moteur : elle passe par cette interface
@@ -423,7 +423,7 @@ public void Use_server_replays_the_lua_corpus()
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">UE-02</span> / nanos world</span><span class="stamp">En cours</span></div>
           <h3 class="scr">Projet Unreal II</h3>
-          <p>Framework de gameplay maison. Chaque package crée son <b>propre runtime</b>, composé de services indépendants : actions, capacités, dégâts, buffs, réseau, synchronisation. Les capacités sont <b>déclaratives</b> : phases, file d'action et règles d'annulation sont validées dès l'enregistrement.</p>
+          <p>Framework de gameplay maison. Chaque package monte son propre runtime à partir de services séparés (actions, capacités, dégâts, buffs, réseau). Les capacités sont <b>déclarées</b>, pas codées à la main, et leurs règles sont vérifiées dès le chargement.</p>
           <details class="code" id="code-ue2">
             <summary>Voir le code</summary>
             <pre><code data-lang="lua">--- Crée un runtime propre au package qui l'utilise, jamais un singleton partagé.
@@ -483,7 +483,7 @@ Editor/              <i>outils sur mesure</i></pre>
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">S2-01</span> / s&amp;box</span><span class="stamp">En cours</span></div>
           <h3 class="scr">Projet Source 2</h3>
-          <p>Gamemode multijoueur en développement. Les quêtes sont <b>assemblées dans l'éditeur</b> à partir de modules indépendants (déclencheurs, conditions, objectifs, récompenses, conséquences), sérialisées en JSON et <b>validées avant d'être jouées</b>. Les effets de statut suivent le même principe : un catalogue de clés et des données, sans code à réécrire.</p>
+          <p>Gamemode multijoueur. Les quêtes se montent <b>dans l'éditeur</b> avec des briques (déclencheur, condition, objectif, récompense, conséquence), sont enregistrées en JSON et <b>vérifiées avant de tourner</b>. Les effets de statut marchent pareil, uniquement avec des données.</p>
           <details class="code" id="code-s2">
             <summary>Voir le code</summary>
             <pre><code data-cs>// Chaque brique de quête est un module abstrait : on en crée un nouveau en une classe
@@ -550,12 +550,12 @@ public class ReachLocationObjective : QuestObjective
         </div>
       </div></article>
 <article class="card frame notch" data-tags="dev gd"><div class="in">
-        <div class="viz shot wide"><img src="media/lineages-topdown.webp" alt="Lineages vu du dessus : l'apprenti frappe d'un arc de lame deux buissefeuilles dans une clairière de nuit semée de fleurs pâles" loading="lazy"></div>
+        <div class="viz clip"><video id="vid-lineages-action" src="media/lineages-action.mp4" poster="media/lineages-action.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extrait en jeu : de nuit, vu du dessus, un buissefeuille annonce son bond au sol, puis le héros enchaîne les coups d'épée et esquive"></video><div class="hud"><span>REC ● S&amp;BOX · SOURCE 2</span><span>COMBAT TEMPS RÉEL</span></div></div>
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">S2-02</span> / s&amp;box</span><span class="stamp">En cours</span></div>
           <h3 class="scr">Lineages</h3>
-          <p>Action-RPG en <b>vue du dessus</b>, peint, que je mène seul. On crée le premier héros de sa lignée, puis on se bat <b>en temps réel</b> sur place, dans une clairière de nuit : déplacement, regard vers la souris, capacités sur les touches, ennemis qui télégraphient leurs attaques au sol.</p>
-          <p>Les ennemis, des buissefeuilles au boss, partagent <b>un seul cerveau</b> : une machine à états qui choisit sa cible, tourne autour d'elle, attend une ouverture puis tire une attaque au sort, pondérée par phase et par distance. Un nouvel ennemi n'est qu'une liste d'attaques.</p>
+          <p>Action-RPG peint en <b>vue du dessus</b>, que je fais seul. On crée le premier héros d'une lignée, puis on se bat en temps réel dans une clairière de nuit. Les ennemis annoncent leurs attaques au sol.</p>
+          <p>Tous les ennemis, du petit buisson au boss, utilisent <b>le même cerveau</b> : il choisit une cible, tourne autour, attend une ouverture et tire une attaque au sort. Un nouvel ennemi, c'est juste une liste d'attaques.</p>
           <div class="fx-list" aria-label="Fonctionnalités">
             <span><b>Combat temps réel</b>combos, esquive, télégraphes au sol</span>
             <span><b>Character creator</b>« premier de la lignée »</span>
@@ -593,27 +593,21 @@ _ = RunAttack( chosen, Target );</code></pre>
         </div>
       </div></article>
       <article class="card frame notch" data-tags="dev"><div class="in">
-        <div class="viz shot wide"><img src="media/engram.webp" alt="Engram sur le bureau Windows : fenêtre à onglets, sessions classées par projet à gauche, terminal à droite" loading="lazy"></div>
+        <div class="viz shot wide"><img src="media/engram.webp" alt="Engram : onglets en haut, projets et conversations à gauche, vue Chat d'un agent de code avec un diff C# et des tests" loading="lazy"></div>
         <div class="card-body">
-          <div class="card-top"><span class="mono"><span class="acc">OUT-01</span> / Projet perso</span><span class="stamp">v1.7.1</span></div>
+          <div class="card-top"><span class="mono"><span class="acc">OUT-01</span> / Projet perso</span><span class="stamp">v1.7.3</span></div>
           <h3 class="scr">Engram</h3>
-          <p>Un terminal dont les sessions <b>survivent à sa fenêtre</b>. Un démon garde les shells en vie et mémorise leur écran ; la fenêtre, en Electron, les affiche en onglets. On la ferme, on la rouvre : chaque terminal revient exactement où il en était.</p>
-          <p>Il est devenu un <b>poste de travail pour agents de code</b> : une vue Chat au-dessus du terminal de l'agent, un éditeur et un onglet Dépôt façon GitKraken, un cerveau de notes qui s'entretient tout seul, <b>l'Atelier</b> où l'on voit ses agents travailler et où l'on règle leurs fiches, et <b>Facette</b>, un assistant de bureau qui signale ce que font les sessions. Il se pilote aussi depuis le téléphone. D'autres que moi l'utilisent, avec un installeur et des mises à jour signées ; la 1.0.0 a suivi un audit sécurité et robustesse.</p>
+          <p>Un terminal dont les sessions <b>survivent à la fenêtre</b> : on la ferme, on la rouvre, chaque shell est resté tel quel. C'est devenu mon poste de travail pour les agents de code, avec une vue Chat, un éditeur, un onglet git, des notes et un suivi des agents en direct.</p>
+          <p>D'autres l'utilisent aussi : installeur, mises à jour signées, pilotage depuis le téléphone.</p>
           <div class="fx-list" aria-label="Fonctionnalités">
-            <span><b>Reprise d'écran</b>couleurs, curseur, historique</span>
-            <span><b>Vue Chat</b>diffs, questions de l'agent, sous-agents</span>
-            <span><b>Citations</b>un passage ou des lignes de code, cités dans la phrase</span>
-            <span><b>Jauges</b>contexte et quotas d'abonnement, en direct</span>
-            <span><b>Facette</b>assistant de bureau : état des sessions, questions de l'agent</span>
-            <span><b>Dépôt git</b>graphe des commits, stage par bloc, Push / Pull, pull requests</span>
-            <span><b>Atelier</b>agents en direct, fiches sans YAML, bibliothèque des skills</span>
-            <span><b>Téléphone</b>relais chiffré, notifications, QR code</span>
-            <span><b>Dictée</b>locale (whisper.cpp), captures d'écran annotées</span>
-            <span><b>Cerveau</b>notes compatibles Obsidian, graphe en circuit imprimé</span>
-            <span><b>Tâches</b>planifiées, confiées à l'agent</span>
-            <span><b>Quatre styles</b>français / anglais, mises à jour dans l'app</span>
+            <span><b>Sessions persistantes</b>écran, curseur, historique</span>
+            <span><b>Vue Chat</b>diffs, questions, sous-agents</span>
+            <span><b>Dépôt git</b>graphe, stage par bloc, PR</span>
+            <span><b>Atelier</b>agents en direct, skills</span>
+            <span><b>Téléphone</b>relais chiffré, notifications</span>
+            <span><b>Cerveau</b>notes compatibles Obsidian</span>
           </div>
-          <div class="viz shot"><img src="media/engram-cerveau.webp" alt="L'onglet Cerveau d'Engram : les notes dessinées comme un circuit imprimé, domaines en zones, notes en puces, liens en pistes" loading="lazy"></div>
+          <div class="viz shot"><img src="media/engram-cerveau.webp" alt="L'onglet Cerveau d'Engram : arborescence des notes à gauche, domaines dessinés comme des puces de circuit imprimé" loading="lazy"></div>
           <details class="code" id="code-engram">
             <summary>Voir le code</summary>
             <pre><code data-lang="js">// Les shells qu'un client peut demander, par clé : l'exécutable est toujours choisi ici, jamais par le client
@@ -645,7 +639,7 @@ export function taskScript(task) {
 }</code></pre>
           </details>
           <div class="tags"><span class="tag dev">Dev</span></div>
-          <dl class="sheet"><dt>Plateforme</dt><dd>Windows</dd><dt>Pile</dt><dd>Node.js · Electron · xterm.js · node-pty · CodeMirror · whisper.cpp</dd><dt>Format</dt><dd>Projet perso</dd><dt>Statut</dt><dd>v1.7.1 · publiée</dd></dl>
+          <dl class="sheet"><dt>Plateforme</dt><dd>Windows</dd><dt>Pile</dt><dd>Node.js · Electron · xterm.js · node-pty · CodeMirror · whisper.cpp</dd><dt>Format</dt><dd>Projet perso</dd><dt>Statut</dt><dd>v1.7.3 · publiée</dd></dl>
           <a class="play" href="https://github.com/TIMOYOOO/engram-releases/releases/latest" target="_blank" rel="noopener">Télécharger Engram (GitHub Releases) ↗</a>
         </div>
       </div></article>
@@ -663,8 +657,8 @@ export function taskScript(task) {
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">ARC-01</span> / Garry's Mod</span><span class="stamp">Fermé</span></div>
           <h3>Serveur roleplay Jujutsu Kaisen</h3>
-          <p>Serveur Garry's Mod de jeu de rôle sur le thème de Jujutsu Kaisen : sorts innés, clans, écoles, personnalisation des personnages, système de déplacement, cosmétiques. Deux versions majeures ouvertes au public, avec des mises à jour régulières annoncées à la communauté.</p>
-          <p class="feat"><span class="mono acc">Extrait</span> Sort inné <b>Love Constellation</b> : les attaques posent des marques stellaires, puis l'Effondrement stellaire attire et étourdit tous les ennemis marqués. <b>VFX, développement et game design réalisés seul.</b></p>
+          <p>Serveur Garry's Mod de jeu de rôle Jujutsu Kaisen : sorts innés, clans, écoles, personnalisation, déplacement. Deux versions majeures ouvertes au public.</p>
+          <p class="feat"><span class="mono acc">Extrait</span> Le sort <b>Love Constellation</b> : les coups marquent les ennemis, puis l'Effondrement stellaire les attire et les étourdit tous. VFX, code et game design faits seul.</p>
           <div class="stats">
             <div><span class="n">1 238</span><span class="mono">Abonnés TikTok</span></div>
             <div><span class="n">30 K</span><span class="mono">J'aime</span></div>
@@ -690,8 +684,8 @@ export function taskScript(task) {
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">CPT-01</span> / s&amp;box</span><span class="stamp">Prototype</span></div>
           <h3 class="scr">Lineages — combat tactique</h3>
-          <p>Premier prototype de Lineages, en <b>2.5D peinte</b>, remplacé depuis par le combat temps réel. On explore une clairière de nuit ; toucher un monstre ferme un iris d'encre et ouvre un <b>combat tactique sur grille</b> : points d'action et de mouvement, portée, ligne de vue, obstacles qui occupent plusieurs cases.</p>
-          <p>Les règles du combat sont un <b>modèle pur</b>, sans moteur : chaque commande est validée puis appliquée et rend une liste d'événements que la scène joue ensuite. Le modèle se teste hors de l'éditeur, et l'IA des monstres passe par les mêmes commandes que le joueur.</p>
+          <p>Le premier prototype de Lineages, en <b>2.5D peinte</b>, avant le passage au temps réel. Toucher un monstre ouvre un <b>combat tactique sur grille</b> : points d'action, déplacement, portée, ligne de vue.</p>
+          <p>Les règles tournent sans le moteur : chaque ordre est vérifié, appliqué, puis la scène rejoue ce qui s'est passé. Les monstres jouent avec les mêmes ordres que le joueur.</p>
           <div class="fx-list" aria-label="Fonctionnalités">
             <span><b>Combat sur grille</b>PA / PM, zones de sorts, ligne de vue</span>
             <span><b>Character creator</b>« premier de la lignée »</span>
@@ -746,8 +740,8 @@ case Command.Cast k:
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">CPT-02</span> / s&amp;box</span><span class="stamp">Arrêté</span></div>
           <h3 class="scr">Comptoirs</h3>
-          <p>Jeu de commerce médiéval en vue de dessus, que j'ai mené seul. On tient une boutique dans une ville, on ouvre des <b>routes d'import et d'export</b> que des charretiers parcourent, on envoie un émissaire lever le brouillard sur les villages voisins, et le <b>marché fixe ses prix</b> selon ce qui abonde ou manque autour de lui.</p>
-          <p>La région entière <b>sort d'un générateur en code</b> : un fichier de données décrit relief, rivières, lieux et routes, et la scène se reconstruit en une trentaine de secondes. Des scripts de contrôle vérifient ensuite que les 31 lieux sont reliés et que la boucle de commerce tient.</p>
+          <p>Jeu de commerce médiéval en vue de dessus. On ouvre des <b>routes commerciales</b> parcourues par des charretiers, on explore les villages voisins et le marché ajuste ses prix selon ce qui manque autour.</p>
+          <p>Toute la région est <b>générée par le code</b> à partir d'un fichier de données (relief, rivières, lieux, routes) et se reconstruit en une trentaine de secondes.</p>
           <div class="fx-list" aria-label="Fonctionnalités">
             <span><b>Région générée</b>relief, rivières, villes, routes</span>
             <span><b>Routes commerciales</b>charretiers, chargements, trajets</span>
@@ -791,8 +785,8 @@ public void RecomputeMarket()
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">CPT-03</span> / Unity</span><span class="stamp">En pause</span></div>
           <h3 class="scr">Cyber City-builder</h3>
-          <p>Jeu de construction de ville dans un univers cyberpunk. Les effets des bâtiments reposent sur un système modulaire : chaque capacité associe un <b>déclencheur</b> et un <b>effet</b>, tous deux bâtis sur des classes abstraites. Un nouvel effet s'ajoute en une classe, puis s'assemble dans l'éditeur Unity sans toucher au reste du code.</p>
-          <p class="feat"><span class="mono acc">Rendu</span> Ambiance néon nocturne construite en <b>post-process</b> : le bloom fait rayonner les fenêtres et les enseignes émissives, la profondeur de champ et la vignette concentrent le regard sur la ville, le grain de film donne la texture finale.</p>
+          <p>City-builder cyberpunk. Chaque capacité de bâtiment associe un <b>déclencheur</b> et un <b>effet</b> : un nouvel effet tient en une classe et se branche dans l'éditeur Unity.</p>
+          <p class="feat"><span class="mono acc">Rendu</span> Ambiance néon de nuit faite en <b>post-process</b> : bloom sur les fenêtres et les enseignes, profondeur de champ, vignette et grain.</p>
           <div class="fx-list" aria-label="Effets de post-process utilisés">
             <span><b>Bloom</b>seuil 0,9 · diffusion 0,7</span>
             <span><b>Depth of Field</b>mise au point</span>
@@ -857,8 +851,8 @@ public class GainResourcePerAdjacentSameType : AbilityEffect
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">CPT-04</span> / Garry's Mod</span><span class="stamp">Non terminé</span></div>
           <h3>Eden — Shinobi World</h3>
-          <p>Projet de serveur Garry's Mod de jeu de rôle dans un univers shinobi, jamais sorti. J'y étais en charge du <b>game design</b> et des <b>VFX</b> : conception des techniques et de leurs effets visuels.</p>
-          <p class="feat"><span class="mono acc">Extrait</span> Apparition du <b>Susano</b>, l'avatar géant d'un combattant, puis ses techniques : mur de flammes noires, frappe sismique, flèches enflammées.</p>
+          <p>Serveur Garry's Mod de jeu de rôle dans un univers shinobi, jamais sorti. Je m'occupais du <b>game design</b> et des <b>VFX</b> des techniques.</p>
+          <p class="feat"><span class="mono acc">Extrait</span> Apparition du <b>Susano</b>, puis ses techniques : mur de flammes noires, frappe sismique, flèches enflammées.</p>
           <div class="stats">
             <div><span class="n">1 279</span><span class="mono">Abonnés TikTok</span></div>
             <div><span class="n">11,8 K</span><span class="mono">J'aime</span></div>
@@ -881,16 +875,12 @@ public class GainResourcePerAdjacentSameType : AbilityEffect
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">CPT-05</span> / Open source</span><span class="stamp">Arrêtée</span></div>
           <h3 class="scr">Capri</h3>
-          <p>Un compagnon de bureau qui suit les agents Claude Code : actions en cours, demandes de permission, fin de tâche. C'est un projet open source de <a href="https://github.com/mochiiwuff/capri-desktop" target="_blank" rel="noopener">mochiiwuff</a> (licence MIT), que j'ai fait évoluer dans ma propre version avant de l'arrêter.</p>
+          <p>Compagnon de bureau qui suit les agents de code. Le projet d'origine est de <a href="https://github.com/mochiiwuff/capri-desktop" target="_blank" rel="noopener">mochiiwuff</a> (MIT) ; j'en ai fait ma propre version avant de l'arrêter.</p>
           <div class="feat"><span class="mono acc">Mes ajouts</span>
             <ul class="adds">
-              <li><b>Capri sur le téléphone</b> : une app Android native où elle apparaît, animée, par-dessus les autres applis ; des notifications à deux niveaux d'urgence ; des mises à jour envoyées depuis le PC et vérifiées par empreinte SHA-256.</li>
-              <li><b>Liaison privée</b> : le serveur du PC n'est joignable que par un réseau privé chiffré, et le téléphone se lie par QR code et jeton.</li>
-              <li><b>Mémoire durable</b> : la conversation, les faits appris (gardés après confirmation) et la lecture seule de ma base de connaissances. Les modèles cloud n'y ont pas accès.</li>
-              <li><b>Agenda piloté par le chat</b>, en cinq langues, avec une confirmation avant chaque changement.</li>
-              <li><b>Moteurs de conversation</b> : Ollama en local, ou les modèles d'un abonnement Claude Code sans clé d'API ; un modèle de vision local pour qu'elle regarde l'écran.</li>
-              <li><b>Elle sent le PC</b> : batterie, réseau coupé, clé USB ou manette branchée, jeu lancé, processeur saturé, sans jamais lire le contenu des disques.</li>
-              <li>Deux looks au choix, réglages dans un panneau à son style, menu principal, mode son minimal, reprise après la veille du PC, glisser Capri d'un écran à l'autre.</li>
+              <li><b>App Android</b> : Capri apparaît par-dessus les autres applis, avec notifications et mises à jour depuis le PC.</li>
+              <li><b>Mémoire</b> : elle retient ce qu'on lui confirme et lit mes notes, en local.</li>
+              <li><b>Agenda</b> géré en parlant, et réactions à ce qui se passe sur le PC (batterie, manette, jeu lancé).</li>
             </ul>
           </div>
           <details class="code" id="code-capri">
@@ -980,7 +970,7 @@ const norm = (text) => String(text).toLowerCase().normalize('NFD').replace(/\p{M
         <div class="card-body">
           <div class="card-top"><span class="mono"><span class="acc">JAM-06</span></span><span class="stamp">En cours</span></div>
           <h3>Ultra Fighting Legacy Arena EX α Turbo Edition : Heroes of the Final Dawn</h3>
-          <p>Un boss en phases dans une arène, vue du dessus. On choisit sa classe au camp, autour du feu ; chaque classe a quatre actions, et la façon de se battre débloque les personnages suivants.</p>
+          <p>Un boss en phases dans une arène vue du dessus. On choisit sa classe au camp, et sa façon de jouer débloque les personnages suivants.</p>
           <div class="tags"><span class="tag dev">Dev</span><span class="tag gd">GD</span></div>
         </div>
       </div></article>
